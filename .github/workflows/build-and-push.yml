@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run tests
-        uses: takumi3488/mygha/go/test@837301988169274ad5665585b6b87eafe30c5714 # main
+        uses: takumi3488/mygha/go/test@d5fc3f7e444ebe2d249569451a66fa5dd4178d8f # main
 
 
   build-and-release:
