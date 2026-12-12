@@ -12,7 +12,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Run tests
-        uses: takumi3488/mygha/go/test@1a62edc20401c3a6aec9d87faac53e1543847eba # main
+        uses: takumi3488/mygha/go/test@88633187deff4f82fd7b02d12c52d903ea54d839 # main
 
 
   automerge:
