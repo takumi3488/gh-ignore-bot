@@ -20,6 +20,12 @@ gh-ignore-bot --bot 'renovate[bot]' --bot 'my-app[bot]' # 対象 bot を上書�
 
 bot の判定は `[bot]` サフィックスを除去して比較するため、`renovate` / `renovate[bot]` のどちらの login で返ってきてもマッチする。デフォルトの対象は `renovate[bot]` と `dependabot[bot]`。
 
+## OpenTelemetry
+
+`OTEL_EXPORTER_OTLP_ENDPOINT`（例: `http://host:4317`）を設定すると、実行ごとに 1 つの span `gh-ignore-bot.run` を OTLP/gRPC で送信する。未設定なら何もしない。認証ヘッダーは `OTEL_EXPORTER_OTLP_HEADERS`、サービス名は `OTEL_SERVICE_NAME`（未指定時は `gh-ignore-bot`）。
+
+span に記録するのは通知の件数、成否、エラーの型名のみ（件名・リポジトリ名・エラーメッセージは送らない）。送信に失敗しても実行結果は変わらず、終了時の送信待ちは最大 3 秒。
+
 ## Development
 
 GraphQL クライアントの再生成（要 `GITHUB_TOKEN`、introspection に使用）:

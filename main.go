@@ -19,6 +19,7 @@ import (
 
 	"gh-ignore-bot/internal/githubgraphql"
 	"gh-ignore-bot/internal/githubrest"
+	"gh-ignore-bot/internal/telemetry"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -102,17 +103,27 @@ func main() {
 	}
 	rest := githubrest.NewClient(httpClient)
 	gql := githubgraphql.NewClient(httpClient, graphQLEndpoint, &clientv2.Options{})
-	if err := run(context.Background(), cfg, rest, gql); err != nil {
+	ctx := context.Background()
+	shutdownTelemetry := telemetry.Setup(ctx)
+	err = run(ctx, cfg, rest, gql)
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
+	}
+	shutdownTelemetry() // before os.Exit, which would drop the unsent span
+	if err != nil {
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, cfg config, rest *githubrest.Client, gql githubgraphql.GraphQLClient) error {
+func run(ctx context.Context, cfg config, rest *githubrest.Client, gql githubgraphql.GraphQLClient) (err error) {
+	ctx, span := telemetry.StartRun(ctx)
+	defer func() { span.End(err) }()
+
 	threads, err := rest.ListPullRequestThreads(ctx, !cfg.unreadOnly)
 	if err != nil {
 		return err
 	}
+	span.Found = len(threads)
 	fmt.Printf("found %d pull request notification(s)\n", len(threads))
 
 	// Resolve PR authors concurrently: one GraphQL call per thread is too slow
@@ -129,6 +140,7 @@ func run(ctx context.Context, cfg config, rest *githubrest.Client, gql githubgra
 	_ = g.Wait() // goroutines never return an error; failures live in outcomes
 
 	marked, failures := 0, 0
+	defer func() { span.Marked, span.Failed = marked, failures }()
 	for i, t := range threads {
 		o := outcomes[i]
 		ref := t.Repository.FullName
@@ -137,6 +149,7 @@ func run(ctx context.Context, cfg config, rest *githubrest.Client, gql githubgra
 		}
 		switch o.status {
 		case statusSkip:
+			span.Skipped++
 			fmt.Printf("skip  %s: %s\n", ref, o.message)
 		case statusError:
 			fmt.Printf("error %s: %s\n", ref, o.message)
